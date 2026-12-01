@@ -1,0 +1,88 @@
+# Byte-compiled / caches Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# Environnements virtuels
+.venv/
+venv/
+ENV/
+env/
+
+# Tests / lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Secrets / environnement local
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Systèmes
+.DS_Store
+Thumbs.db
+
+# WSL / éditeurs
+*.swp
+*.swo
+
+# MLflow local
+mlruns/
+mlflow/
+mlflow.db
+mlflow.db-*
+mlflow-data/
+mlartifacts/
+
+# DVC local cache + remote storage
+.dvc/cache/
+.dvc/tmp/
+.dvc-storage/
+.dvc-stage
+
+# Données versionnées ailleurs si besoin
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/*.dvc
+data/interim/*
+!data/interim/.gitkeep
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/preprocessing/*
+!data/preprocessing/.gitkeep
+data/external/*
+!data/external/.gitkeep
+
+# Artefacts modèle lourds ou générés. DVC gère models.
+models/*
+!models/.gitkeep
+models/*.joblib
+models/*.pkl
+models/*.onnx
+models/*.bin
+models/*.pt
+models/*.h5
+
+# Rapports générés, mais garder .gitkeep
+reports/figures/*
+!reports/figures/.gitkeep
+reports/metrics/*
+!reports/metrics/.gitkeep

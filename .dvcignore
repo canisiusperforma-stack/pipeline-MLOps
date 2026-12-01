@@ -1,0 +1,22 @@
+# DVC ignore
+.git/
+.dvc/
+.dvc-storage/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# MLflow local
+mlflow.db
+mlflow.db-*
+mlruns/
+mlartifacts/
+mlflow/
+
+# caches
+*.pyc
+*.pyo
+
+# no env
+.env

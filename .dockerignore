@@ -1,0 +1,46 @@
+.git/
+.gitignore
+.github/
+
+# DVC
+.dvc/
+.dvc-storage/
+.dvcignore
+dvc.yaml
+dvc.lock
+params.yaml
+
+# Env/secrets
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+
+# caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# MLflow local
+mlflow.db
+mlflow.db-*
+mlruns/
+mlartifacts/
+mlflow-data/
+mlflow/
+
+# data/artifacts generated
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/preprocessing/
+reports/
+mlruns/

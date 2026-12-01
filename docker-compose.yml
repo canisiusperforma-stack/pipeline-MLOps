@@ -1,0 +1,97 @@
+services:
+  mlflow:
+    image: mlflow/mlflow:v3.18.0
+    container_name: churn-mlflow
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/mlartifacts
+      --host 0.0.0.0
+      --port 5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow-data:/mlflow
+    environment:
+      - MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db
+      - MLFLOW_ARTIFACTS_DESTINATION=/mlflow/mlartifacts
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: end-to-end-mlops-pipeline-api:latest
+    container_name: churn-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - APP_NAME=Customer Churn MLOps API
+      - APP_VERSION=0.1.0
+      - HOST=0.0.0.0
+      - PORT=8000
+      - LOG_LEVEL=INFO
+      - MODEL_SOURCE=mlflow
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_REGISTRY_URI=http://mlflow:5000
+      - MLFLOW_REGISTERED_MODEL_NAME=${MLFLOW_REGISTERED_MODEL_NAME:-customer-churn}
+      - MLFLOW_MODEL_ALIAS=${MLFLOW_MODEL_ALIAS:-champion}
+      - MLFLOW_MODEL_VERSION=${MLFLOW_MODEL_VERSION:-}
+      - MODEL_URI=${MODEL_URI:-}
+      - MODEL_SOURCE=${MODEL_SOURCE:-mlflow}
+      - MODEL_PATH=/app/models/best_model_pipeline.joblib
+      - MODEL_THRESHOLD_PATH=/app/models/best_model_metadata.json
+      - DEFAULT_THRESHOLD=${DEFAULT_THRESHOLD:-0.5}
+      - API_KEY=${API_KEY:-}
+      - CORS_ALLOW_ORIGINS=${CORS_ALLOW_ORIGINS:-}
+    volumes:
+      - ./models:/app/models:ro
+      - ./mlflow-data:/mlflow:ro
+    depends_on:
+      - mlflow
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.cache
+
+  # Alternative sans serveur MLflow: docker compose --profile local-model up --build api-local
+  api-local:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: end-to-end-mlops-pipeline-api:latest
+    container_name: churn-api-local
+    profiles:
+      - local-model
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_SOURCE=local
+      - MODEL_PATH=/app/models/best_model_pipeline.joblib
+      - MODEL_THRESHOLD_PATH=/app/models/best_model_metadata.json
+      - DEFAULT_THRESHOLD=${DEFAULT_THRESHOLD:-0.5}
+      - API_KEY=${API_KEY:-}
+    volumes:
+      - ./models:/app/models:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp

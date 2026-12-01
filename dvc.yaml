@@ -1,0 +1,85 @@
+stages:
+  preprocess:
+    cmd: >-
+      PYTHONPATH=src python scripts/run_data_pipeline.py
+      --params-file params.yaml
+    deps:
+      - data/raw/telco_customer_churn.csv
+      - scripts/run_data_pipeline.py
+      - src/data
+      - src/features
+      - params.yaml
+    params:
+      - data.random_state
+      - data.validation_size
+      - data.test_size
+      - data.raw_path
+      - data.interim_dir
+      - data.processed_dir
+      - data.preprocessing_dir
+      - data.reports_dir
+      - data.models_dir
+    outs:
+      - data/interim
+      - data/processed
+      - data/preprocessing
+      - reports/metrics/preprocessing
+
+  train:
+    cmd: >-
+      PYTHONPATH=src python scripts/train.py
+      --config params.yaml
+    deps:
+      - data/processed/train.csv
+      - data/processed/validation.csv
+      - scripts/train.py
+      - src/models
+      - src/features
+      - src/data
+      - params.yaml
+      - configs/training.json
+    params:
+      - model.random_state
+      - model.cv_folds
+      - model.scoring
+      - model.selection_metric
+      - model.n_jobs
+      - model.class_weight
+      - model.threshold
+      - model.include_baseline
+      - model.include_gradient_boosting
+      - model.train_path
+      - model.validation_path
+      - model.models_dir
+      - model.reports_dir
+      - model.config_path
+      - mlflow.enabled
+      - mlflow.tracking_uri
+      - mlflow.registry_uri
+      - mlflow.experiment_name
+      - mlflow.registered_model_name
+      - mlflow.model_alias
+    outs:
+      - models
+      - reports/metrics/training
+
+  evaluate:
+    cmd: >-
+      PYTHONPATH=src python scripts/evaluate.py
+      --params-file params.yaml
+    deps:
+      - models/best_model_pipeline.joblib
+      - data/processed/test.csv
+      - scripts/evaluate.py
+      - src/models
+      - src/features
+      - src/data
+      - params.yaml
+    params:
+      - evaluation.model_path
+      - evaluation.data_path
+      - evaluation.output_dir
+      - evaluation.target_column
+      - evaluation.threshold
+    outs:
+      - reports/metrics/evaluation
