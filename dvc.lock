@@ -57,3 +57,128 @@ stages:
       md5: eded3820b0b111798fb25a45cc411f63.dir
       size: 11325
       nfiles: 14
+  train:
+    cmd: python scripts/train.py --config params.yaml
+    deps:
+    - path: configs/training.json
+      hash: md5
+      md5: 3e0097d0c10719c3268ba205cb004a2c
+      size: 486
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 261fd1367735479d77ad2d64caa94baa
+      size: 695685
+    - path: data/processed/validation.csv
+      hash: md5
+      md5: 515f11ffb520dee35b4446bbf19aed3c
+      size: 148097
+    - path: params.yaml
+      hash: md5
+      md5: 37cd86a722175ab2b048104ad7b04b98
+      size: 1424
+    - path: scripts/train.py
+      hash: md5
+      md5: 2229337823282e914c4d9face965e565
+      size: 5982
+    - path: src/data
+      hash: md5
+      md5: 3e300505cdd016e500cee0bde48b4706.dir
+      size: 27965
+      nfiles: 9
+    - path: src/features
+      hash: md5
+      md5: 2a37bf0b516eb6aea064afa18ec858ba.dir
+      size: 5914
+      nfiles: 3
+    - path: src/models
+      hash: md5
+      md5: 787d718b40e49663ef5c9771d2283c46.dir
+      size: 50251
+      nfiles: 10
+    params:
+      params.yaml:
+        mlflow.enabled: true
+        mlflow.experiment_name: customer-churn-prediction
+        mlflow.model_alias: champion
+        mlflow.registered_model_name: customer-churn
+        mlflow.registry_uri: sqlite:///mlflow.db
+        mlflow.tracking_uri: sqlite:///mlflow.db
+        model.class_weight: balanced
+        model.config_path: params.yaml
+        model.cv_folds: 3
+        model.include_baseline: true
+        model.include_gradient_boosting: true
+        model.models_dir: models
+        model.n_jobs: 1
+        model.random_state: 42
+        model.reports_dir: reports/metrics/training
+        model.scoring: f1
+        model.selection_metric: f1
+        model.threshold: 0.5
+        model.train_path: data/processed/train.csv
+        model.validation_min_accuracy: 0.0
+        model.validation_min_balanced_accuracy: 0.0
+        model.validation_min_f1: 0.0
+        model.validation_min_precision: 0.0
+        model.validation_min_recall: 0.0
+        model.validation_min_roc_auc: 0.0
+        model.validation_path: data/processed/validation.csv
+        model.validation_require_beats_baseline: true
+    outs:
+    - path: models
+      hash: md5
+      md5: 2da79310a08de8162d3d2bb929f6422f.dir
+      size: 59242547
+      nfiles: 53
+    - path: reports/metrics/training
+      hash: md5
+      md5: eb7c1fea06599c78d44e19a35d598089.dir
+      size: 8001
+      nfiles: 4
+  evaluate:
+    cmd: python scripts/evaluate.py --params-file params.yaml
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 3024ae33c3c90e57e1b47fb1e0caa2f7
+      size: 149766
+    - path: models/best_model_pipeline.joblib
+      hash: md5
+      md5: a6c57fe23274b20a9fcb7e46d766141d
+      size: 9616091
+    - path: params.yaml
+      hash: md5
+      md5: 37cd86a722175ab2b048104ad7b04b98
+      size: 1424
+    - path: scripts/evaluate.py
+      hash: md5
+      md5: 88c1d1150e50a75dbafc1bb1cdb3d73c
+      size: 1888
+    - path: src/data
+      hash: md5
+      md5: 3e300505cdd016e500cee0bde48b4706.dir
+      size: 27965
+      nfiles: 9
+    - path: src/features
+      hash: md5
+      md5: 2a37bf0b516eb6aea064afa18ec858ba.dir
+      size: 5914
+      nfiles: 3
+    - path: src/models
+      hash: md5
+      md5: 787d718b40e49663ef5c9771d2283c46.dir
+      size: 50251
+      nfiles: 10
+    params:
+      params.yaml:
+        evaluation.data_path: data/processed/test.csv
+        evaluation.model_path: models/best_model_pipeline.joblib
+        evaluation.output_dir: reports/metrics/evaluation
+        evaluation.target_column: churn
+        evaluation.threshold:
+    outs:
+    - path: reports/metrics/evaluation
+      hash: md5
+      md5: 18a382ef8a5966f7e7703f3a8218202c.dir
+      size: 296429
+      nfiles: 9

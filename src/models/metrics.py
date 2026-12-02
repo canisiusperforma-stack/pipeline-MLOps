@@ -57,6 +57,17 @@ def compute_metrics(
         metrics["roc_auc"] = None
         metrics["average_precision"] = None
 
+    # Matrice de confusion TN/FP/FN/TP (accuracy seule insuffisant).
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+    metrics["tn"] = int(tn)
+    metrics["fp"] = int(fp)
+    metrics["fn"] = int(fn)
+    metrics["tp"] = int(tp)
+    metrics["TN"] = int(tn)
+    metrics["FP"] = int(fp)
+    metrics["FN"] = int(fn)
+    metrics["TP"] = int(tp)
+
     return metrics
 
 

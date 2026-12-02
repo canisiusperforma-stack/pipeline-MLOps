@@ -89,3 +89,4 @@ reports/figures/*
 reports/metrics/*
 !reports/metrics/.gitkeep
 reports/monitoring/*
+/models

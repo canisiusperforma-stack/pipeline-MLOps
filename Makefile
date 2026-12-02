@@ -1,11 +1,11 @@
-PYTHON ?= python
+﻿PYTHON ?= python
 PYTHONPATH := src
 MLFLOW_TRACKING_URI ?= sqlite:///mlflow.db
 MLFLOW_REGISTRY_URI ?= $(MLFLOW_TRACKING_URI)
 MLFLOW_BACKEND_STORE_URI ?= sqlite:///mlflow.db
 MLFLOW_ARTIFACTS_DESTINATION ?= ./mlartifacts
 
-.PHONY: check test lint format download-data data train evaluate mlflow-server mlflow-ui predict-mlflow dvc-repro dvc-dag dvc-pull dvc-push dvc-status dvc-version-restore api-run api-test docker-build docker-up docker-down docker-logs monitoring-reference monitoring-scenarios monitoring-run clean
+.PHONY: check test lint format download-data data train evaluate mlflow-server mlflow-ui predict-mlflow dvc-repro dvc-dag dvc-pull dvc-push dvc-status dvc-version-restore api-run api-test docker-build docker-up docker-down docker-logs dvc-params monitoring-reference monitoring-scenarios monitoring-run clean
 
 check: lint test
 	$(PYTHON) -m pip check
@@ -57,6 +57,9 @@ dvc-push:
 dvc-status:
 	dvc status
 
+dvc-params:
+	dvc params diff
+
 dvc-version-restore:
 	@echo "Usage: make dvc-version-restore COMMIT=<git-commit> TARGET=data/raw/telco_customer_churn.csv.dvc"
 	git checkout $(COMMIT) -- $(TARGET) params.yaml dvc.yaml dvc.lock
@@ -95,3 +98,4 @@ clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	find . -type d -name .pytest_cache -prune -exec rm -rf {} +
 	find . -type d -name .ruff_cache -prune -exec rm -rf {} +
+
