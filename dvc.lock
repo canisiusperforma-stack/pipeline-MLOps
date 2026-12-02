@@ -92,8 +92,8 @@ stages:
       nfiles: 3
     - path: src/models
       hash: md5
-      md5: 787d718b40e49663ef5c9771d2283c46.dir
-      size: 50251
+      md5: 75e9b4628a24375958fa963316b9b8ea.dir
+      size: 50622
       nfiles: 10
     params:
       params.yaml:
@@ -127,13 +127,13 @@ stages:
     outs:
     - path: models
       hash: md5
-      md5: 2da79310a08de8162d3d2bb929f6422f.dir
-      size: 59242547
+      md5: 762a04c8262f58dcc4b4b57852452c0a.dir
+      size: 59245091
       nfiles: 53
     - path: reports/metrics/training
       hash: md5
-      md5: eb7c1fea06599c78d44e19a35d598089.dir
-      size: 8001
+      md5: 582fa910d2d3ad9a4f991961f79e3f8a.dir
+      size: 9993
       nfiles: 4
   evaluate:
     cmd: python scripts/evaluate.py --params-file params.yaml
@@ -166,8 +166,8 @@ stages:
       nfiles: 3
     - path: src/models
       hash: md5
-      md5: 787d718b40e49663ef5c9771d2283c46.dir
-      size: 50251
+      md5: 75e9b4628a24375958fa963316b9b8ea.dir
+      size: 50622
       nfiles: 10
     params:
       params.yaml:
@@ -179,6 +179,6 @@ stages:
     outs:
     - path: reports/metrics/evaluation
       hash: md5
-      md5: 18a382ef8a5966f7e7703f3a8218202c.dir
-      size: 296429
+      md5: 8a076243401c0c1934e136710302040c.dir
+      size: 296665
       nfiles: 9
