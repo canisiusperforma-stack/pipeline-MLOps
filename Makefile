@@ -1,11 +1,11 @@
 PYTHON ?= python
 PYTHONPATH := src
-MLFLOW_TRACKING_URI ?= http://127.0.0.1:5000
+MLFLOW_TRACKING_URI ?= sqlite:///mlflow.db
 MLFLOW_REGISTRY_URI ?= $(MLFLOW_TRACKING_URI)
 MLFLOW_BACKEND_STORE_URI ?= sqlite:///mlflow.db
 MLFLOW_ARTIFACTS_DESTINATION ?= ./mlartifacts
 
-.PHONY: check test lint format download-data data train evaluate mlflow-server mlflow-ui predict-mlflow dvc-repro dvc-dag dvc-pull dvc-push dvc-status dvc-version-restore api-run api-test docker-build docker-up docker-down docker-logs clean
+.PHONY: check test lint format download-data data train evaluate mlflow-server mlflow-ui predict-mlflow dvc-repro dvc-dag dvc-pull dvc-push dvc-status dvc-version-restore api-run api-test docker-build docker-up docker-down docker-logs monitoring-reference monitoring-scenarios monitoring-run clean
 
 check: lint test
 	$(PYTHON) -m pip check
@@ -28,7 +28,7 @@ data:
 	PYTHONPATH=$(PYTHONPATH) $(PYTHON) scripts/run_data_pipeline.py --raw-path data/raw/telco_customer_churn.csv --random-state 42
 
 train:
-	PYTHONPATH=$(PYTHONPATH) MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) MLFLOW_REGISTRY_URI=$(MLFLOW_REGISTRY_URI) $(PYTHON) scripts/train.py --train-path data/processed/train.csv --validation-path data/processed/validation.csv --models-dir models --reports-dir reports/metrics/training --config configs/training.json
+	PYTHONPATH=$(PYTHONPATH) MLFLOW_TRACKING_URI=$(MLFLOW_TRACKING_URI) MLFLOW_REGISTRY_URI=$(MLFLOW_REGISTRY_URI) $(PYTHON) scripts/train.py --train-path data/processed/train.csv --validation-path data/processed/validation.csv --models-dir models --reports-dir reports/metrics/training --config params.yaml
 
 evaluate:
 	PYTHONPATH=$(PYTHONPATH) $(PYTHON) scripts/evaluate.py --model-path models/best_model_pipeline.joblib --data-path data/processed/test.csv --output-dir reports/metrics/evaluation
@@ -81,6 +81,15 @@ docker-down:
 
 docker-logs:
 	docker compose logs -f
+
+monitoring-reference:
+	PYTHONPATH=$(PYTHONPATH) $(PYTHON) scripts/build_monitoring_reference.py --input data/processed/train.csv --output data/monitoring/reference.csv --model-path models/best_model_pipeline.joblib
+
+monitoring-scenarios:
+	PYTHONPATH=$(PYTHONPATH) $(PYTHON) scripts/generate_monitoring_scenarios.py --output-dir data/monitoring/scenarios
+
+monitoring-run:
+	PYTHONPATH=$(PYTHONPATH) $(PYTHON) scripts/run_monitoring.py --reference-data data/monitoring/reference.csv --output-dir reports/monitoring/latest
 
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

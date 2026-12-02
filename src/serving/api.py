@@ -13,6 +13,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from monitoring.config import MonitoringConfig
+from monitoring.schemas import GroundTruth, MonitoringRunRequest
+from monitoring.service import MonitoringService
 from serving.config import ServingConfig, api_key_value
 from serving.model_loader import LoadedModel, ModelLoadingError, load_model
 from serving.predictor import PredictionError, predict_churn
@@ -43,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         raise
 
     app.state.ready = True
+    app.state.monitoring = MonitoringService(config=MonitoringConfig.from_env())
     try:
         yield
     finally:
@@ -240,15 +244,98 @@ def model_info(model: LoadedModel = Depends(get_loaded_model)) -> ModelInfoRespo
 )
 def predict(
     payload: PredictionRequest,
+    request: Request,
     model: LoadedModel = Depends(get_loaded_model),
 ) -> PredictionResponse:
     """Prédit churn. `customer_id` est traçant, exclu des features. `features` validées Pydantic."""
     try:
         result = predict_churn(model, payload)
     except PredictionError as exc:
+        monitoring = getattr(request.app.state, "monitoring", None)
+        if monitoring is not None:
+            monitoring.record_error(str(exc))
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
         logger.exception("Erreur inférence")
+        monitoring = getattr(request.app.state, "monitoring", None)
+        if monitoring is not None:
+            monitoring.record_error("prediction_error")
         raise HTTPException(status_code=500, detail="Erreur inférence modèle") from exc
 
-    return PredictionResponse(**result)
+    request_id = request.headers.get("X-Request-ID")
+    prediction_id = None
+
+    monitoring = getattr(request.app.state, "monitoring", None)
+    if monitoring is not None:
+        try:
+            record = monitoring.record_prediction(
+                features=payload.features.model_dump(),
+                churn_probability=result["churn_probability"],
+                churn_prediction=result["churn_prediction"],
+                threshold=result["threshold"],
+                model_name=result["model_name"],
+                model_version=result["model_version"],
+                model_uri=result["model_uri"],
+                customer_id=payload.customer_id,
+                request_id=request_id,
+                metadata={"endpoint": "/predict"},
+            )
+            prediction_id = record.prediction_id
+        except Exception as exc:  # noqa: BLE001
+            # Monitoring ne doit pas casser l'inférence.
+            logger.warning("monitoring_logging_failed error=%s", exc)
+
+    return PredictionResponse(**result, prediction_id=prediction_id)
+
+
+@app.get("/monitoring/metrics", tags=["monitoring"], summary="Métriques monitoring")
+def monitoring_metrics(request: Request) -> dict:
+    monitoring = getattr(request.app.state, "monitoring", None)
+    if monitoring is None:
+        raise HTTPException(status_code=503, detail="Monitoring non initialisé")
+    return monitoring.metrics_snapshot()
+
+
+@app.get("/metrics", tags=["monitoring"], summary="Métriques monitoring alias")
+def metrics(request: Request) -> dict:
+    return monitoring_metrics(request)
+
+
+@app.post("/monitoring/ground-truth", tags=["monitoring"], summary="Ajouter vraie label")
+def monitoring_ground_truth(payload: GroundTruth, request: Request) -> dict:
+    monitoring = getattr(request.app.state, "monitoring", None)
+    if monitoring is None:
+        raise HTTPException(status_code=503, detail="Monitoring non initialisé")
+    recorded = monitoring.record_ground_truth(
+        true_label=payload.true_label,
+        prediction_id=payload.prediction_id,
+        customer_id=payload.customer_id,
+        timestamp=payload.timestamp,
+        source=payload.source,
+    )
+    return {"status": "ok", "recorded": recorded}
+
+
+@app.post("/monitoring/run", tags=["monitoring"], summary="Exécuter monitoring drift + performance")
+def monitoring_run(payload: MonitoringRunRequest, request: Request) -> dict:
+    monitoring = getattr(request.app.state, "monitoring", None)
+    if monitoring is None:
+        raise HTTPException(status_code=503, detail="Monitoring non initialisé")
+    report = monitoring.run_monitoring(
+        current_data_path=payload.current_data_path,
+        reference_data_path=payload.reference_data_path,
+        predictions_path=payload.predictions_path,
+        ground_truth_path=payload.ground_truth_path,
+        output_dir=payload.output_dir,
+        min_current_rows=payload.min_current_rows,
+        min_labels=payload.min_labels,
+    )
+    return report
+
+
+@app.get("/monitoring/reports/latest", tags=["monitoring"], summary="Dernier rapport monitoring")
+def monitoring_latest_report(request: Request) -> dict:
+    monitoring = getattr(request.app.state, "monitoring", None)
+    if monitoring is None or monitoring._last_report is None:
+        raise HTTPException(status_code=404, detail="Aucun rapport monitoring")
+    return monitoring._last_report

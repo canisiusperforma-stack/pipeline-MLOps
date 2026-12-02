@@ -64,7 +64,9 @@ class ServingConfig:
                 "MLFLOW_REGISTERED_MODEL_NAME", "customer-churn"
             ),
             mlflow_model_alias=os.environ.get("MLFLOW_MODEL_ALIAS", "champion"),
-            mlflow_model_version=os.environ.get("MLFLOW_MODEL_VERSION"),
+            # `MLFLOW_MODEL_VERSION` est la variable canonique ; `MODEL_VERSION` reste un alias.
+            mlflow_model_version=os.environ.get("MLFLOW_MODEL_VERSION")
+            or os.environ.get("MODEL_VERSION"),
             model_name=os.environ.get("MODEL_NAME", "customer-churn"),
             default_threshold=float(os.environ.get("DEFAULT_THRESHOLD", cls.default_threshold)),
             model_threshold_path=Path(

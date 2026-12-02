@@ -35,9 +35,11 @@ from models.mlflow_integration import (
     log_params,
     log_pipeline_model,
     promote_model_version,
+    register_existing_model,
 )
 from models.model_factory import ModelSpec, default_model_specs
 from models.reproducibility import RANDOM_STATE, set_global_seed
+from models.validation import ValidationGate, assert_validation_passed
 
 
 @dataclass
@@ -363,6 +365,13 @@ def train_all_models(
     mlflow_experiment_name: str | None = DEFAULT_MLFLOW_EXPERIMENT_NAME,
     mlflow_registered_model_name: str | None = DEFAULT_MLFLOW_REGISTERED_MODEL_NAME,
     mlflow_model_alias: str | None = DEFAULT_MLFLOW_MODEL_ALIAS,
+    validation_min_f1: float = 0.0,
+    validation_min_recall: float = 0.0,
+    validation_min_precision: float = 0.0,
+    validation_min_accuracy: float = 0.0,
+    validation_min_roc_auc: float = 0.0,
+    validation_min_balanced_accuracy: float = 0.0,
+    validation_require_beats_baseline: bool = True,
 ) -> dict[str, Any]:
     """Entraîne tous les modèles, sélectionne sur validation, jamais test."""
     set_global_seed(random_state)
@@ -430,7 +439,8 @@ def train_all_models(
                 mlflow_tracking_uri=tracking_uri,
                 mlflow_registry_uri=registry_uri,
                 mlflow_experiment_name=mlflow_experiment_name,
-                mlflow_registered_model_name=mlflow_registered_model_name,
+                # On n'enregistre PAS chaque candidat. Seul le meilleur validé est enregistré.
+                mlflow_registered_model_name=None,
                 mlflow_run_name=spec.name,
             )
             results.append(result)
@@ -457,22 +467,49 @@ def train_all_models(
         best_output_dir = models_dir / "best"
         best_output_dir.mkdir(parents=True, exist_ok=True)
 
+        # Garde-fou validation : jamais enregistrer/promouvoir un modèle qui échoue.
+        baseline_f1: float | None = None
+        for result in results:
+            if result.model_name == "dummy_most_frequent":
+                baseline_f1 = float(result.validation_metrics.get("f1", 0.0))
+                break
+
+        validation_gate = ValidationGate(
+            min_f1=validation_min_f1,
+            min_recall=validation_min_recall,
+            min_precision=validation_min_precision,
+            min_accuracy=validation_min_accuracy,
+            min_roc_auc=validation_min_roc_auc,
+            min_balanced_accuracy=validation_min_balanced_accuracy,
+            require_beats_baseline=validation_require_beats_baseline,
+        )
+        # Lève ModelValidationError => pas de registration, pas de champion, pas de serving.
+        assert_validation_passed(
+            best_result.validation_metrics, validation_gate, baseline_f1=baseline_f1
+        )
+
         mlflow_registry_info: dict[str, str] = {}
-        if (
-            mlflow_enabled
-            and mlflow_registered_model_name
-            and best_result.mlflow_registered_model_version
-        ):
+        if mlflow_enabled and mlflow_registered_model_name and best_result.mlflow_model_uri:
+            registered = register_existing_model(
+                model_uri=best_result.mlflow_model_uri,
+                model_name=mlflow_registered_model_name,
+                alias=None,
+                tracking_uri=tracking_uri,
+                registry_uri=registry_uri,
+            )
+            best_result.mlflow_registered_model_version = registered.get("registered_model_version")
             if mlflow_model_alias:
                 mlflow_registry_info = promote_model_version(
                     model_name=mlflow_registered_model_name,
-                    version=best_result.mlflow_registered_model_version,
+                    version=best_result.mlflow_registered_model_version or "1",
                     alias=mlflow_model_alias,
                     tracking_uri=tracking_uri,
                     registry_uri=registry_uri,
                 )
                 mlflow.set_tag("best_model_alias", mlflow_model_alias)
-                mlflow.set_tag("best_model_version", best_result.mlflow_registered_model_version)
+                mlflow.set_tag(
+                    "best_model_version", best_result.mlflow_registered_model_version or ""
+                )
                 mlflow.set_tag("best_model_name", mlflow_registered_model_name)
 
         best_metadata = {

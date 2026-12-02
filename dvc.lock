@@ -1,0 +1,59 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python scripts/run_data_pipeline.py --params-file params.yaml
+    deps:
+    - path: data/raw/telco_customer_churn.csv
+      hash: md5
+      md5: 3b0bfab28a8101b4e4fdd08025a5c235
+      size: 970457
+    - path: params.yaml
+      hash: md5
+      md5: 37cd86a722175ab2b048104ad7b04b98
+      size: 1424
+    - path: scripts/run_data_pipeline.py
+      hash: md5
+      md5: ee5028b55b6edd01f8db974f697f5465
+      size: 2484
+    - path: src/data
+      hash: md5
+      md5: 3e300505cdd016e500cee0bde48b4706.dir
+      size: 27965
+      nfiles: 9
+    - path: src/features
+      hash: md5
+      md5: 2a37bf0b516eb6aea064afa18ec858ba.dir
+      size: 5914
+      nfiles: 3
+    params:
+      params.yaml:
+        data.interim_dir: data/interim
+        data.models_dir: data/preprocessing
+        data.preprocessing_dir: data/preprocessing
+        data.processed_dir: data/processed
+        data.random_state: 42
+        data.raw_path: data/raw/telco_customer_churn.csv
+        data.reports_dir: reports/metrics/preprocessing
+        data.test_size: 0.15
+        data.validation_size: 0.15
+    outs:
+    - path: data/interim
+      hash: md5
+      md5: 17a5ba4d051f7f4a36d68d341b0d0612.dir
+      size: 993014
+      nfiles: 1
+    - path: data/preprocessing
+      hash: md5
+      md5: 5add43cedb7db91c5675511b837eb182.dir
+      size: 9202
+      nfiles: 2
+    - path: data/processed
+      hash: md5
+      md5: 5532037ac50c7f5ba58e57af8d5cd09b.dir
+      size: 2733916
+      nfiles: 10
+    - path: reports/metrics/preprocessing
+      hash: md5
+      md5: eded3820b0b111798fb25a45cc411f63.dir
+      size: 11325
+      nfiles: 14

@@ -19,6 +19,14 @@ model:
   threshold: 0.5
   include_baseline: true
   include_gradient_boosting: true
+  # Garde-fou validation : jamais enregistrer/promouvoir champion un modèle qui échoue.
+  validation_min_f1: 0.0
+  validation_min_recall: 0.0
+  validation_min_precision: 0.0
+  validation_min_accuracy: 0.0
+  validation_min_roc_auc: 0.0
+  validation_min_balanced_accuracy: 0.0
+  validation_require_beats_baseline: true
   train_path: data/processed/train.csv
   validation_path: data/processed/validation.csv
   models_dir: models

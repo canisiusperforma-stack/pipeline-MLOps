@@ -1,0 +1,42 @@
+# Blueprint gratuit Render (runtime Docker). Aucun cloud payant requis pour un essai.
+# Le modèle n'est pas un secret ; il est chargé au démarrage UNE FOIS.
+# `MODEL_SOURCE=local` + `dvc pull` avant démarrage, ou `MODEL_SOURCE=mlflow` + MLflow géré.
+services:
+  - type: web
+    name: customer-churn-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    autoDeploy: false
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 8000
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # `local` charge le joblib monté/inclus ; `mlflow` charge customer-churn@champion.
+      - key: MODEL_SOURCE
+        value: local
+      - key: MODEL_PATH
+        value: /app/models/best_model_pipeline.joblib
+      - key: MODEL_THRESHOLD_PATH
+        value: /app/models/best_model_metadata.json
+      - key: DEFAULT_THRESHOLD
+        value: "0.5"
+      - key: MONITORING_ENABLED
+        value: "true"
+      - key: MONITORING_HASH_CUSTOMER_ID
+        value: "true"
+      - key: MONITORING_LOG_PREDICTIONS
+        value: "true"
+      - key: API_KEY
+        sync: false
+      - key: CORS_ALLOW_ORIGINS
+        value: ""
+    healthCheckPath: /health
+    # Récupérer artefacts DVC + modèle avant démarrage (repo privé => secret DVC si besoin).
+    preDeployCommand: "PYTHONPATH=src dvc pull 2>/dev/null || true"

@@ -67,6 +67,7 @@ class PredictionResponse(BaseModel):
     """Réponse POST /predict."""
 
     customer_id: str | None
+    prediction_id: str | None = None
     churn_probability: float = Field(ge=0.0, le=1.0)
     churn_prediction: int = Field(ge=0, le=1)
     threshold: float = Field(ge=0.0, le=1.0)

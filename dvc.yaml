@@ -1,7 +1,7 @@
-stages:
+﻿stages:
   preprocess:
     cmd: >-
-      PYTHONPATH=src python scripts/run_data_pipeline.py
+      python scripts/run_data_pipeline.py
       --params-file params.yaml
     deps:
       - data/raw/telco_customer_churn.csv
@@ -27,7 +27,7 @@ stages:
 
   train:
     cmd: >-
-      PYTHONPATH=src python scripts/train.py
+      python scripts/train.py
       --config params.yaml
     deps:
       - data/processed/train.csv
@@ -48,6 +48,13 @@ stages:
       - model.threshold
       - model.include_baseline
       - model.include_gradient_boosting
+      - model.validation_min_f1
+      - model.validation_min_recall
+      - model.validation_min_precision
+      - model.validation_min_accuracy
+      - model.validation_min_roc_auc
+      - model.validation_min_balanced_accuracy
+      - model.validation_require_beats_baseline
       - model.train_path
       - model.validation_path
       - model.models_dir
@@ -65,7 +72,7 @@ stages:
 
   evaluate:
     cmd: >-
-      PYTHONPATH=src python scripts/evaluate.py
+      python scripts/evaluate.py
       --params-file params.yaml
     deps:
       - models/best_model_pipeline.joblib
@@ -83,3 +90,4 @@ stages:
       - evaluation.threshold
     outs:
       - reports/metrics/evaluation
+

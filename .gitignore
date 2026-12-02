@@ -68,6 +68,8 @@ data/processed/*
 !data/processed/.gitkeep
 data/preprocessing/*
 !data/preprocessing/.gitkeep
+data/monitoring/*
+!data/monitoring/.gitkeep
 data/external/*
 !data/external/.gitkeep
 
@@ -86,3 +88,4 @@ reports/figures/*
 !reports/figures/.gitkeep
 reports/metrics/*
 !reports/metrics/.gitkeep
+reports/monitoring/*

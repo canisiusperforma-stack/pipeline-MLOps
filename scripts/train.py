@@ -119,6 +119,15 @@ def main() -> None:
             "model_alias",
             mlflow_config.get("mlflow_model_alias", DEFAULT_MLFLOW_MODEL_ALIAS),
         ),
+        validation_min_f1=model_config.get("validation_min_f1", 0.0),
+        validation_min_recall=model_config.get("validation_min_recall", 0.0),
+        validation_min_precision=model_config.get("validation_min_precision", 0.0),
+        validation_min_accuracy=model_config.get("validation_min_accuracy", 0.0),
+        validation_min_roc_auc=model_config.get("validation_min_roc_auc", 0.0),
+        validation_min_balanced_accuracy=model_config.get("validation_min_balanced_accuracy", 0.0),
+        validation_require_beats_baseline=model_config.get(
+            "validation_require_beats_baseline", True
+        ),
     )
 
     print(json.dumps(summary, indent=2, ensure_ascii=False))
