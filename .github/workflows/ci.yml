@@ -182,6 +182,7 @@ jobs:
             -e MODEL_PATH=/app/models/best_model_pipeline.joblib \
             -e MODEL_THRESHOLD_PATH=/app/models/best_model_metadata.json \
             -e DEFAULT_THRESHOLD=0.5 \
+            -v "${{ github.workspace }}/models:/app/models:ro" \
             end-to-end-mlops-pipeline-api:ci
 
           if ! curl -fsS \

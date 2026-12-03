@@ -34,13 +34,16 @@ FROM base AS runtime
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-# Source + modèle local fallback. Models DVC/MLflow peuvent être montés read-only.
+# Source. Modèle local fallback NON requis au build : `models` est un output DVC (non tracké Git).
+# `MODEL_SOURCE=mlflow` charge `customer-churn@champion` au runtime.
+# `MODEL_SOURCE=local` + `models` monté read-only ou `dvc pull` + volume runtime.
+# Ne pas `COPY models ./models` : `models/` peut être absent du build context (Docker Publish).
 COPY src ./src
-COPY models ./models
 COPY pyproject.toml ./pyproject.toml
 
-# Non-root user.
+# Non-root user. `mkdir` garantit /app/models même sans `models/` dans le contexte.
 RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /app/models \
     && chown -R appuser:appuser /app
 
 USER appuser
